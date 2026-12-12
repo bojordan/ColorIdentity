@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import { HSL, ThemeProfile, WorkspaceColors, ColorIdentityConfig } from './types';
 import { extractThemeBaseHue } from './themeAnalyzer';
+import { readActiveThemeColors, defaultSurfaceColor, tintColor } from './themeColors';
 
 // ── Hashing ──────────────────────────────────────────────────────────────────
 
@@ -187,6 +188,17 @@ export function generateColors(
         log.info(`Theme base hue: ${themeHue}°`);
     }
     log.info(`Hue:        ${hue}° (${resolved.source})`);
+    log.info(`Intensity:  ${config.intensity}`);
+
+    if (config.intensity === 'off') {
+        log.info(`Intensity is off — leaving the theme's colors untouched.`);
+        log.info(`──────────────────────────────────────────────`);
+        return {};
+    }
+
+    if (config.intensity === 'subtle') {
+        return generateSubtleColors(hue, themeKind, config);
+    }
 
     let satBase = profile.baseSaturation;
     let litBase = profile.baseLightness;
@@ -261,6 +273,56 @@ export function generateColors(
         colors.tabsBackground = tabBg;
     }
 
+    return colors;
+}
+
+/**
+ * "Subtle" intensity: instead of replacing surfaces with a solid identity
+ * color, blend a small amount of the identity hue into the color the theme
+ * already uses for each surface. Foregrounds and borders are left to the
+ * theme, since the backgrounds barely move.
+ */
+function generateSubtleColors(
+    hue: number,
+    themeKind: vscode.ColorThemeKind,
+    config: ColorIdentityConfig
+): WorkspaceColors {
+    const theme = readActiveThemeColors(themeKind);
+    const amount = clamp(config.subtleTintAmount, 0, 100);
+
+    log.info(`Subtle tint: ${amount}% of hue ${hue}° blended into theme colors`);
+    log.info(`Theme colors from: ${theme.source}`);
+
+    const tint = (name: string, key: string, allowDefault = true): string | undefined => {
+        const fromTheme = theme.colors[key];
+        const base = fromTheme ?? (allowDefault ? defaultSurfaceColor(key, themeKind) : undefined);
+        if (!base) {
+            return undefined;
+        }
+        const result = tintColor(base, hue, amount);
+        log.info(`  ${name.padEnd(19)} ${base} (${fromTheme ? 'theme' : 'VS Code default'}) → ${result}`);
+        return result;
+    };
+
+    const colors: WorkspaceColors = {};
+
+    if (config.affectTitleBar) {
+        colors.titleBarActiveBackground = tint('Title bar:', 'titleBar.activeBackground');
+        // Only set when the theme defines it; otherwise VS Code derives it
+        // from the (tinted) active background on its own.
+        colors.titleBarInactiveBackground = tint('Title bar inactive:', 'titleBar.inactiveBackground', false);
+    }
+    if (config.affectActivityBar) {
+        colors.activityBarBackground = tint('Activity bar:', 'activityBar.background');
+    }
+    if (config.affectStatusBar) {
+        colors.statusBarBackground = tint('Status bar:', 'statusBar.background');
+    }
+    if (config.affectTabBar) {
+        colors.tabsBackground = tint('Tab bar:', 'editorGroupHeader.tabsBackground');
+    }
+
+    log.info(`──────────────────────────────────────────────`);
     return colors;
 }
 

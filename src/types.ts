@@ -10,10 +10,20 @@ export interface HSL {
 /** Color mode: simple (dark/light detection) or harmonized (theme-aware palette) */
 export type ColorMode = 'simple' | 'harmonized';
 
+/**
+ * How strongly the identity color is applied:
+ * - full:   surfaces are replaced with solid identity colors
+ * - subtle: the identity hue is blended lightly into the theme's own colors
+ * - off:    the extension stays active but leaves the theme's colors alone
+ */
+export type Intensity = 'full' | 'subtle' | 'off';
+
 /** Configuration read from user settings */
 export interface ColorIdentityConfig {
     enabled: boolean;
     colorMode: ColorMode;
+    intensity: Intensity;
+    subtleTintAmount: number;
     includeRemoteName: boolean;
     affectTitleBar: boolean;
     affectActivityBar: boolean;
@@ -52,6 +62,8 @@ export function readConfig(): ColorIdentityConfig {
     return {
         enabled: cfg.get<boolean>('enabled', true),
         colorMode: cfg.get<ColorMode>('colorMode', 'harmonized'),
+        intensity: cfg.get<Intensity>('intensity', 'full'),
+        subtleTintAmount: cfg.get<number>('subtleTintAmount', 15),
         includeRemoteName: cfg.get<boolean>('includeRemoteName', true),
         affectTitleBar: cfg.get<boolean>('affectTitleBar', true),
         affectActivityBar: cfg.get<boolean>('affectActivityBar', true),

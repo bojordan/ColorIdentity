@@ -29,12 +29,16 @@
   "activationEvents": [
     "onStartupFinished"
   ],
+  "extensionKind": [
+    "ui",
+    "workspace"
+  ],
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
       {
         "command": "colorIdentity.chooseColor",
-        "title": "ColorIdentity: Choose Color…"
+        "title": "ColorIdentity: Open Menu…"
       },
       {
         "command": "colorIdentity.applyColors",
@@ -70,6 +74,28 @@
           ],
           "description": "Color selection mode. 'simple' uses basic theme detection; 'harmonized' generates palette options that integrate with your active theme."
         },
+        "colorIdentity.intensity": {
+          "type": "string",
+          "enum": [
+            "full",
+            "subtle",
+            "off"
+          ],
+          "default": "full",
+          "enumDescriptions": [
+            "Replace the title bar, activity bar and status bar with solid identity colors.",
+            "Blend a small amount of the identity color into the theme's own colors, keeping the theme's look.",
+            "Keep ColorIdentity active but leave the theme's colors untouched."
+          ],
+          "description": "How strongly the identity color is applied. The ColorIdentity menu sets this per workspace; set it in user settings to change the default for every workspace."
+        },
+        "colorIdentity.subtleTintAmount": {
+          "type": "number",
+          "default": 15,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "With 'subtle' intensity, the percentage of identity color blended into the theme's own colors."
+        },
         "colorIdentity.includeRemoteName": {
           "type": "boolean",
           "default": true,
@@ -100,14 +126,14 @@
           "default": 0,
           "minimum": -50,
           "maximum": 50,
-          "description": "Fine-tune saturation relative to the theme-derived default (-50 to +50)."
+          "description": "Fine-tune saturation relative to the theme-derived default (-50 to +50). Applies to 'full' intensity only."
         },
         "colorIdentity.lightnessAdjustment": {
           "type": "number",
           "default": 0,
           "minimum": -30,
           "maximum": 30,
-          "description": "Fine-tune lightness relative to the theme-derived default (-30 to +30)."
+          "description": "Fine-tune lightness relative to the theme-derived default (-30 to +30). Applies to 'full' intensity only."
         },
         "colorIdentity.hueOverride": {
           "type": [

@@ -34,6 +34,26 @@ Harmonized mode goes further by analyzing your active theme's color palette:
    from the new theme's base hue + the stored offset — your harmony relationship
    carries over without reopening the picker
 
+## Intensity
+
+How strongly the identity color is applied is a separate choice from which
+color it is:
+
+| Intensity | What it does |
+| --------- | ------------ |
+| **Full** (default) | Replaces the title bar, activity bar and status bar with solid identity colors, with matching foregrounds. |
+| **Subtle** | Blends a small amount of the identity hue (15% by default) into the colors your theme already uses for those surfaces. Foregrounds and borders are left to the theme, so the theme keeps its look and the window just carries a slight cast. |
+| **Off** | ColorIdentity stays active — the status bar item and your color choice remain — but the theme's colors are left untouched. |
+
+Subtle works by reading the active theme's own color file, so the tint starts
+from the real title bar, activity bar and status bar colors. If the theme file
+can't be found, VS Code's default colors for the theme kind are used instead;
+the **ColorIdentity** output channel says which.
+
+Picking an intensity from the menu applies to the current workspace. To change
+the default for every workspace on a machine, set `colorIdentity.intensity` in
+your user settings.
+
 ## Commands
 
 Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) and type
@@ -41,30 +61,36 @@ Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) and type
 
 | Command                                        | Description                                |
 | ---------------------------------------------- | ------------------------------------------ |
-| **ColorIdentity: Choose Color…**              | Pick a color from named presets or enter a custom hue |
+| **ColorIdentity: Open Menu…**                 | Change the color or the intensity (Full / Subtle / Off) |
 | **ColorIdentity: Apply Colors**               | Apply or re-apply identity colors          |
 | **ColorIdentity: Reset Colors**               | Remove all identity colors from workspace  |
 | **ColorIdentity: Refresh Colors for Current Theme** | Re-derive colors for the active theme |
 
+### Menu
+
+**Open Menu…** (or a click on the status bar item) shows four entries:
+**Change Color…** and the three intensity levels, with the current one checked.
+
 ### Color Picker
 
-The **Choose Color…** command adapts to the current mode:
+**Change Color…** opens a short list that adapts to the current mode:
 
-- **Simple mode** — shows 14 named presets (Red, Orange, Yellow, etc.) with
+- **Simple mode** — seven named presets (Red, Orange, Green, etc.) with
   accurate theme-aware swatches
-- **Harmonized mode** — shows suggestions grouped by color harmony (Analogous,
-  Complementary, Triadic, Split-Complementary), each calculated relative to your
-  theme's base hue. The detected base hue is displayed at the top.
+- **Harmonized mode** — five suggestions calculated relative to your theme's
+  base hue: two analogous shifts, the two triads and the complement
 
-Both modes include:
-- **Automatic** — reset to the hash-based hue derived from your workspace name
-- **Custom Hue…** — enter any value from 0 to 360
+Both lists start with **Automatic** (the hash-based hue derived from your
+workspace name) and end with **More Colors…**, which opens the full list — all
+14 presets, or every harmony grouped by type with the detected base hue — plus
+**Custom Hue…** for any value from 0 to 360.
 
 ### Status Bar
 
 A **ColorIdentity** indicator appears in the status bar. It shows the current
 hue and its source — `auto` (from workspace name), `override` (manual hue), or
-`harmony` (offset from theme base). Click it to open the color picker.
+`harmony` (offset from theme base) — along with the intensity. Click it to
+open the menu.
 
 ## Settings
 
@@ -72,13 +98,15 @@ hue and its source — `auto` (from workspace name), `override` (manual hue), or
 | ------------------------------------ | -------------- | -------------- | -------------------------------------------------------- |
 | `colorIdentity.enabled`             | boolean        | `true`         | Auto-apply identity colors on workspace open             |
 | `colorIdentity.colorMode`           | `"simple"` \| `"harmonized"` | `"harmonized"` | Color selection mode (see below) |
+| `colorIdentity.intensity`           | `"full"` \| `"subtle"` \| `"off"` | `"full"` | How strongly the color is applied (see [Intensity](#intensity)) |
+| `colorIdentity.subtleTintAmount`    | number         | `15`           | With subtle intensity, percentage of identity color blended into the theme's colors (0–100) |
 | `colorIdentity.includeRemoteName`   | boolean        | `true`         | Include the remote/tunnel name in the identity so the same folder on different remotes gets a distinct color |
 | `colorIdentity.affectTitleBar`      | boolean        | `true`         | Colorize the title bar                                   |
 | `colorIdentity.affectActivityBar`   | boolean        | `true`         | Colorize the activity bar                                |
 | `colorIdentity.affectStatusBar`     | boolean        | `true`         | Colorize the status bar                                  |
 | `colorIdentity.affectTabBar`        | boolean        | `false`        | Colorize the editor tab bar background                   |
-| `colorIdentity.saturationAdjustment`| number         | `0`            | Fine-tune saturation (-50 to +50)                        |
-| `colorIdentity.lightnessAdjustment` | number         | `0`            | Fine-tune lightness (-30 to +30)                         |
+| `colorIdentity.saturationAdjustment`| number         | `0`            | Fine-tune saturation (-50 to +50); full intensity only   |
+| `colorIdentity.lightnessAdjustment` | number         | `0`            | Fine-tune lightness (-30 to +30); full intensity only    |
 | `colorIdentity.hueOverride`         | number \| null | `null`         | Fixed hue (0–360); null = automatic                      |
 | `colorIdentity.harmonyOffset`       | number \| null | `null`         | Offset from theme base hue; set automatically by the picker in harmonized mode |
 
@@ -109,7 +137,8 @@ In simple mode, `harmonyOffset` is ignored — only `hueOverride` matters.
 Open the **Output** panel (`Cmd+Shift+U`) and select the **ColorIdentity**
 channel to see detailed logs every time colors are generated — including the
 detected theme base hue, harmony offset, angular distance, saturation/lightness
-adjustments, and the final applied hex values.
+adjustments, and the final applied hex values. With subtle intensity it lists
+where the theme's colors were read from and each surface's before and after.
 
 ## Examples
 
