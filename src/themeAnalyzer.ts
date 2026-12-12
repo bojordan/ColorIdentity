@@ -15,6 +15,8 @@ export interface HarmonySuggestion {
     hue: number;
     offset: number;  // signed offset from theme base hue (-180 to +180)
     reason: string;
+    /** Shown in the short color list; the rest sit behind "More Colors…". */
+    primary?: boolean;
 }
 
 // ── Theme Base-Hue Extraction ───────────────────────────────────────────────
@@ -183,8 +185,8 @@ export function generateHarmonyGroups(
             label: 'Analogous',
             description: 'Colors adjacent to your theme — subtle distinction',
             hues: [
-                { label: 'Warm Shift', hue: norm(base + 25),  offset: 25,   reason: 'Analogous warm' },
-                { label: 'Cool Shift', hue: norm(base - 25),  offset: -25,  reason: 'Analogous cool' },
+                { label: 'Warm Shift', hue: norm(base + 25),  offset: 25,   reason: 'Analogous warm', primary: true },
+                { label: 'Cool Shift', hue: norm(base - 25),  offset: -25,  reason: 'Analogous cool', primary: true },
                 { label: 'Near Warm',  hue: norm(base + 40),  offset: 40,   reason: 'Wide analogous warm' },
                 { label: 'Near Cool',  hue: norm(base - 40),  offset: -40,  reason: 'Wide analogous cool' },
             ],
@@ -193,7 +195,7 @@ export function generateHarmonyGroups(
             label: 'Complementary',
             description: 'Opposite your theme — strong distinction',
             hues: [
-                { label: 'Complement',     hue: norm(base + 180), offset: 180,  reason: 'Direct complement' },
+                { label: 'Complement',     hue: norm(base + 180), offset: 180,  reason: 'Direct complement', primary: true },
                 { label: 'Near Complement', hue: norm(base + 165), offset: 165,  reason: 'Near complement warm' },
                 { label: 'Far Complement',  hue: norm(base + 195), offset: -165, reason: 'Near complement cool' },
             ],
@@ -202,8 +204,8 @@ export function generateHarmonyGroups(
             label: 'Triadic',
             description: 'Evenly spaced — balanced and vivid',
             hues: [
-                { label: 'Triad A', hue: norm(base + 120), offset: 120,  reason: 'Triadic +120°' },
-                { label: 'Triad B', hue: norm(base + 240), offset: -120, reason: 'Triadic −120°' },
+                { label: 'Triad A', hue: norm(base + 120), offset: 120,  reason: 'Triadic +120°', primary: true },
+                { label: 'Triad B', hue: norm(base + 240), offset: -120, reason: 'Triadic −120°', primary: true },
             ],
         },
         {

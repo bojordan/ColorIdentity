@@ -1,9 +1,9 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { readConfig } from './types';
+import { Intensity, readConfig } from './types';
 import { generateColors, hashToHue, getThemeProfile, buildIdentityName, extractRemoteName } from './colorGenerator';
 import { applyColors, resetColors } from './colorApplier';
-import { showColorPicker } from './colorPicker';
+import { showColorPicker, showMainMenu } from './colorPicker';
 import { clearSwatchCache } from './swatchGenerator';
 import { extractThemeBaseHue } from './themeAnalyzer';
 
@@ -60,18 +60,25 @@ function getEffectiveHue(): number {
     return name ? hashToHue(name) : 0;
 }
 
+/** Where the current hue comes from: harmony offset, manual override, or the name hash. */
+function getHueSource(): 'harmony' | 'auto' | 'override' {
+    const config = readConfig();
+    const isHarmony = config.colorMode === 'harmonized' && config.harmonyOffset !== null;
+    const isAuto = config.hueOverride === null && !isHarmony;
+    return isHarmony ? 'harmony' : isAuto ? 'auto' : 'override';
+}
+
 function updateStatusBar(): void {
     const config = readConfig();
     if (!config.enabled) {
         statusBarItem.text = '$(circle-slash) ColorIdentity';
         statusBarItem.tooltip = 'ColorIdentity is disabled';
+    } else if (config.intensity === 'off') {
+        statusBarItem.text = '$(circle-slash) ColorIdentity';
+        statusBarItem.tooltip = 'ColorIdentity is active but not coloring this window — Click to change';
     } else {
-        const hue = getEffectiveHue();
-        const isHarmony = config.colorMode === 'harmonized' && config.harmonyOffset !== null;
-        const isAuto = config.hueOverride === null && !isHarmony;
-        const source = isHarmony ? 'harmony' : isAuto ? 'auto' : 'override';
         statusBarItem.text = `$(symbol-color) ColorIdentity`;
-        statusBarItem.tooltip = `Hue: ${hue}° (${source}) — Click to change`;
+        statusBarItem.tooltip = `Hue: ${getEffectiveHue()}° (${getHueSource()}), ${config.intensity} intensity — Click to change`;
     }
 }
 
@@ -111,13 +118,30 @@ async function persistColorSelection(
     );
 }
 
+/**
+ * Persist the intensity for this workspace. When the choice matches what the
+ * workspace would inherit anyway (user setting or default), the workspace
+ * override is removed rather than written, so a user-level default keeps
+ * applying.
+ */
+async function persistIntensity(intensity: Intensity): Promise<void> {
+    const cfg = vscode.workspace.getConfiguration('colorIdentity');
+    const info = cfg.inspect<Intensity>('intensity');
+    const inherited = info?.globalValue ?? info?.defaultValue ?? 'full';
+    await cfg.update(
+        'intensity',
+        intensity === inherited ? undefined : intensity,
+        vscode.ConfigurationTarget.Workspace
+    );
+}
+
 // ── Extension Lifecycle ──────────────────────────────────────────────────────
 
 export function activate(context: vscode.ExtensionContext) {
     // Set up swatch cache directory in extension's global storage
     swatchDir = path.join(context.globalStorageUri.fsPath, 'swatches');
 
-    // Status bar item — click to open color picker
+    // Status bar item — click to open the ColorIdentity menu
     statusBarItem = vscode.window.createStatusBarItem(
         vscode.StatusBarAlignment.Left,
         50
@@ -129,7 +153,7 @@ export function activate(context: vscode.ExtensionContext) {
     // Apply colors on startup
     applyIdentityColors();
 
-    // Command: Choose a color via quick pick
+    // Command: open the menu (change color / intensity)
     context.subscriptions.push(
         vscode.commands.registerCommand('colorIdentity.chooseColor', async () => {
             const workspaceName = getWorkspaceName();
@@ -141,9 +165,31 @@ export function activate(context: vscode.ExtensionContext) {
             }
 
             const currentHue = getEffectiveHue();
+            const config = readConfig();
+
+            const action = await showMainMenu({
+                enabled: config.enabled,
+                intensity: config.intensity,
+                colorSummary: `hue ${currentHue}°  ·  ${getHueSource()}`,
+            });
+            if (action === undefined) {
+                return; // dismissed
+            }
+            if (action.kind === 'openSettings') {
+                await vscode.commands.executeCommand(
+                    'workbench.action.openSettings',
+                    'colorIdentity.enabled'
+                );
+                return;
+            }
+            if (action.kind === 'intensity') {
+                await persistIntensity(action.intensity);
+                // Config change listener will auto-apply
+                return;
+            }
+
             const themeKind = vscode.window.activeColorTheme.kind;
             const themeProfile = getThemeProfile(themeKind);
-            const config = readConfig();
             const result = await showColorPicker(currentHue, themeProfile, swatchDir, config.colorMode);
             if (result === undefined) {
                 return; // dismissed
@@ -168,7 +214,12 @@ export function activate(context: vscode.ExtensionContext) {
             const themeKind = vscode.window.activeColorTheme.kind;
             const colors = generateColors(getIdentityName()!, themeKind, config);
             await applyColors(colors);
-            vscode.window.showInformationMessage('ColorIdentity: Colors applied.');
+            updateStatusBar();
+            vscode.window.showInformationMessage(
+                config.intensity === 'off'
+                    ? 'ColorIdentity: Intensity is Off — no colors applied.'
+                    : 'ColorIdentity: Colors applied.'
+            );
         })
     );
 
